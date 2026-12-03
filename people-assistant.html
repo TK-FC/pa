@@ -373,7 +373,11 @@ textarea::placeholder { color: var(--muted); font-weight: 300; }
 // ============================================================
 var WORKER_URL = 'https://fc-pa-worker.tim-475.workers.dev';
 var MODEL = 'claude-sonnet-5-5';
-var MAX_TOKENS = 1200;
+var MAX_TOKENS = 4000; // room for thinking (counts toward max_tokens)
+// With thinking on, content[0] is a thinking block: join the text blocks instead.
+function replyText(data) {
+  return ((data && data.content) || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
+}
 
 var SITUATION_CHIPS = [
   'My staff member isn\'t performing',
@@ -485,8 +489,8 @@ async function launchToolDirectly(mode, label) {
     var data = await response.json();
     hideTyping();
 
-    if (data && data.content && data.content[0] && data.content[0].text) {
-      var reply = data.content[0].text;
+    if (replyText(data)) {
+      var reply = replyText(data);
       var detected = detectModeSwitch(reply);
       chatHistory.push({ role: 'assistant', content: reply });
       addMessage('assistant', detected.cleanText || reply, mode);
@@ -734,8 +738,8 @@ async function sendMessage() {
     var data = await response.json();
     hideTyping();
 
-    if (data && data.content && data.content[0] && data.content[0].text) {
-      var rawReply = data.content[0].text;
+    if (replyText(data)) {
+      var rawReply = replyText(data);
 
       // Check for mode switch signal
       var detected = detectModeSwitch(rawReply);
@@ -794,8 +798,8 @@ async function callSpecialistOpener() {
     var data = await response.json();
     hideTyping();
 
-    if (data && data.content && data.content[0] && data.content[0].text) {
-      var reply = data.content[0].text;
+    if (replyText(data)) {
+      var reply = replyText(data);
       var detected = detectModeSwitch(reply);
       chatHistory.push({ role: 'assistant', content: reply });
       addMessage('assistant', detected.cleanText || reply, currentMode);
